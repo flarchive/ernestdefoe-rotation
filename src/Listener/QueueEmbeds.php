@@ -1,0 +1,30 @@
+<?php
+
+namespace ErnestDefoe\Rotation\Listener;
+
+use ErnestDefoe\Rotation\Embed\Bandcamp;
+use ErnestDefoe\Rotation\Job\ResolveEmbeds;
+use ErnestDefoe\Rotation\Settings;
+use Flarum\Post\Event\Posted;
+use Flarum\Post\Event\Revised;
+use Illuminate\Contracts\Queue\Queue;
+
+/** A new or edited post with Bandcamp links: look their players up in the queue. */
+class QueueEmbeds
+{
+    public function __construct(private Settings $settings, private Queue $queue)
+    {
+    }
+
+    public function handle(Posted|Revised $event): void
+    {
+        if (! in_array('bandcamp', $this->settings->embeds(), true)) {
+            return;
+        }
+
+        $urls = Bandcamp::find((string) $event->post->getParsedContentAttribute());
+        if ($urls) {
+            $this->queue->push(new ResolveEmbeds($urls));
+        }
+    }
+}
